@@ -1,0 +1,43 @@
+%% Variables and User Inputs
+
+%Somehow use ode45 to calculate how the bullet changes over time
+% Add a part where the user adds in inputs fro stuff like the bullets mass,
+% size, initial speed, angle...
+
+syms v0 theta d v_x v_y rho
+
+g=9.81
+m= Input("");
+theta= Input("");
+diameter= Input("");    % the diameter of the bullet to find the area of the bullet front for the air resistance
+y_0= Input("");         % Initial speed
+C_d=?
+y_0= Input("");         % Initial Heighht launched
+%% Equations
+
+% Starting Velocity into components
+v_x0=v0*cos(theta);
+v_y0=v0*sin(theta);
+
+% Projectile's area
+A=pi*(d/2).^2;
+
+% Calculate total speed
+v=sqrt((v_x)^2 + (v_y)^2);
+
+% Calculate the air resistance
+F_D=1/2*(rho*C_d*A*v^2);
+
+% Acceleration due to Newton's Second Law
+a_x=(F_D(x))/m
+a_y=-g+(F_D(y))/m
+
+%% Motion study
+
+
+
+%% Calculations and display the results
+
+
+
+%% Make the graphs from results
