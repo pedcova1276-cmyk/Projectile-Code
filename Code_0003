@@ -1,0 +1,43 @@
+%% Variables and User Inputs
+
+% Somehow use ode45 to calculate how the bullet changes over time
+% Add a part where the user adds in inputs fro stuff like the bullets mass,
+% size, initial speed, angle...
+
+g= 9.8;
+m= input("Enter the initial mass of the projectile in kg: ");
+theta= input("Enter the angle the projectile is shot in degrees: ");
+diameter= input("Enter the diameter of the projectile in meters: ");    
+y0= input("Enter the starting heigt when the projectile is shot in meters: ");         
+C_d= input("Enter the drag coefficient: ")
+v0= input("Enter the initial starting speed of the projectile in m/s: ")
+rho= input("Enter the air density in kg/m^3: ")
+
+%% Equations
+
+% Starting Velocity into components
+v_x0=v0*cos(theta);
+v_y0=v0*sin(theta);
+
+% Projectile's area
+A=pi*(d/2).^2;
+
+% Calculate total speed
+v=sqrt((v_x)^2 + (v_y)^2);
+
+% Calculate the air resistance
+F_D=1/2*(rho*C_d*A*v^2);
+
+% Acceleration due to Newton's Second Law
+a_x=(F_D(x))/m
+a_y=-g+(F_D(y))/m
+
+%% Motion study
+
+
+
+%% Calculations and display the results
+
+
+
+%% Make the graphs from results
