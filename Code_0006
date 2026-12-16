@@ -1,0 +1,76 @@
+%% Variables and User Inputs
+
+% Somehow use ode45 to calculate how the bullet changes over time
+% Add a part where the user adds in inputs fro stuff like the bullets mass,
+% size, initial speed, angle...
+
+g= 9.8;
+m= 1 %input("Enter the initial mass of the projectile in kg: ");
+theta= 45 %input("Enter the angle the projectile is shot in degrees: ");
+diameter= 1 %input("Enter the diameter of the projectile in meters: ");    
+y0= 0 %input("Enter the starting heigt when the projectile is shot in meters: ");         
+C_d= 0 %input("Enter the drag coefficient: ")
+v0= 20 %input("Enter the initial starting speed of the projectile in m/s: ")
+rho= 1 %input("Enter the air density in kg/m^3: ")
+
+%% Equations
+
+% Starting Velocity into components
+v_x0=v0*cosd(theta);        % The speed of the projectile moving horizontally
+v_y0=v0*sind(theta);        % The speed of the projectile moving vertically
+
+% Projectile's frontal area
+A=pi*(diameter/2).^2;       % Calculating the are of the projectiles front from the diameter
+
+% Putting the starting position and velocity into one single array
+initialValues=[0; y0; v_x0; v_y0];
+options = odeset('Events', @heightEvent)
+[t, values]=ode45(@(t, values) projectileMotion(t, values, rho, C_d, A, m, g), ...
+    [0, 10], initialValues, options);
+
+disp(t)
+disp(values)
+
+% Calculate the air resistance
+%F_D=1/2*(rho*C_d*A*v^2);
+
+% Acceleration due to Newton's Second Law
+%a_x=(F_D(x))/m
+%a_y=-g+(F_D(y))/m
+
+%% Motion study
+
+
+
+%% Calculations and display the results
+
+
+
+%% Make the graphs from results
+
+
+
+
+%% The funtions for the code
+
+function derivatives = projectileMotion(~, values, rho, C_d, A, m, g)
+    vx=values(3);
+    vy=values(4);
+
+    v=sqrt((vx).^2 + (vy).^2);
+
+    dxdt=vx;
+    dydt=vy;
+    dv_xdt=-((rho*C_d*A)/(2*m))*(v*vx);
+    dv_ydt=-g -((rho*C_d*A)/(2*m))*(v*vy);
+
+    derivatives=[dxdt; dydt; dv_xdt; dv_ydt];
+    
+end
+
+function [zeroValue, isterminal, direction] = heightEvent(~, y0)
+    zeroValue=y0(2) - 0;% This checks to see when the projectiles position in the y direction is zero
+    isterminal=1;
+    direction=-1;
+
+end
