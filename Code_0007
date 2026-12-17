@@ -1,0 +1,113 @@
+%% Variables and User Inputs
+
+% Somehow use ode45 to calculate how the bullet changes over time
+% Add a part where the user adds in inputs fro stuff like the bullets mass,
+% size, initial speed, angle...
+
+g= 9.8;
+m= input("Enter the initial mass of the projectile in kg: ");
+theta= input("Enter the angle the projectile is shot in degrees: ");
+diameter= input("Enter the diameter of the projectile in meters: ");    
+y0= input("Enter the starting heigt when the projectile is shot in meters: ");         
+C_d= input("Enter the drag coefficient: ");
+v0= input("Enter the initial starting speed of the projectile in m/s: ");
+rho= input("Enter the air density in kg/m^3: ");
+
+%% Equations
+
+% Starting Velocity into components
+v_x0=v0*cosd(theta);        % The speed of the projectile moving horizontally
+v_y0=v0*sind(theta);        % The speed of the projectile moving vertically
+
+% Projectile's frontal area
+A=pi*(diameter/2).^2;       % Calculating the are of the projectiles front from the diameter
+
+% Putting the starting position and velocity into one single array
+initialValues=[0; y0; v_x0; v_y0];
+options = odeset('Events', @heightEvent);
+
+
+% checks to see if the projectile has landed on the ground in the first 100
+% seconds, if not that it stops the projectile, resets the time and
+% continues the projectile until it lands on the ground
+chunkLength=100;
+startTime=0;
+currentState=initialValues;
+
+allTime=[];
+allValues=[];
+
+landed=false;
+
+
+if m>0 && theta>0 && theta<= 90 && diameter>0 && y0>0 && C_d>= 0 && v0>0 && rho>0
+    while ~landed
+        [t, values, eventTime]=ode45(@(t, values) projectileMotion(t, values, rho, C_d, A, m, g), ...
+            [startTime, startTime+chunkLength], currentState, options);
+    
+        if isempty(allTime)
+            allTime=t;
+            allValues=values;
+        else
+            allTime=[allTime; t(2:end)];
+            allValues=[allValues; values(2:end, :)];
+        end
+    
+        if ~isempty(eventTime)
+            landed = true;
+        else
+            startTime = t(end);
+            currentState = values(end, :).';
+        end
+    end
+else
+
+    
+end
+
+disp(allTime)
+disp(allValues)
+
+% Calculate the air resistance
+%F_D=1/2*(rho*C_d*A*v^2);
+
+% Acceleration due to Newton's Second Law
+%a_x=(F_D(x))/m
+%a_y=-g+(F_D(y))/m
+
+%% Motion study
+
+
+
+%% Calculations and display the results
+
+
+
+%% Make the graphs from results
+
+
+
+
+%% The funtions for the code
+
+function derivatives = projectileMotion(~, values, rho, C_d, A, m, g)
+    vx=values(3);
+    vy=values(4);
+
+    v=sqrt((vx).^2 + (vy).^2);
+
+    dxdt=vx;
+    dydt=vy;
+    dv_xdt=-((rho*C_d*A)/(2*m))*(v*vx);
+    dv_ydt=-g -((rho*C_d*A)/(2*m))*(v*vy);
+
+    derivatives=[dxdt; dydt; dv_xdt; dv_ydt];
+    
+end
+
+function [zeroValue, isterminal, direction] = heightEvent(~, y0)
+    zeroValue=y0(2) - 0;% This checks to see when the projectiles position in the y direction is zero
+    isterminal=1;
+    direction=-1;
+
+end
