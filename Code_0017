@@ -68,7 +68,7 @@ end
 
 if y0==0 && theta==0 
 
-    errors{end+1}=['Error: Starting height (y0) and angle (theta) cannot ...' ...
+    errors{end+1}=['Error: Starting height (y0) and angle (theta) cannot ' ...
         'both be 0 (projectile starts on the ground with no upward motion).'];
 
 end
