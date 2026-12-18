@@ -1,0 +1,198 @@
+%% Variables and User Inputs
+
+% Somehow use ode45 to calculate how the bullet changes over time
+% Add a part where the user adds in inputs fro stuff like the bullets mass,
+% size, initial speed, angle...
+
+g= 9.8;
+m= str2double(input("Enter the initial mass of the projectile in kg: ", 's'));
+theta= str2double(input("Enter the angle the projectile is shot in degrees: ", 's'));
+diameter= str2double(input("Enter the diameter of the projectile in meters: ", 's'));    
+y0= str2double(input("Enter the starting height when the projectile is shot in meters: ", 's'));         
+C_d= str2double(input("Enter the drag coefficient: ", 's'));
+v0= str2double(input("Enter the initial starting speed of the projectile in m/s: ", 's'));
+rho= str2double(input("Enter the air density in kg/m^3: ", 's'));
+
+%% Equations
+
+errors={};
+
+if ~isfinite(m) || m<=0
+    errors{end+1}='Error: Mass (m) must be greater than 0 kg.';
+end
+if ~isfinite(theta) || theta<0 || theta>90
+    errors{end+1}='Error: Angle (theta) must be between 0 and 90 degrees.';
+end
+if ~isfinite(diameter) || diameter<=0
+    errors{end+1}='Error: Diameter must be greater than 0 meters.';
+end
+if ~isfinite(y0) || y0<0
+    errors{end+1}='Error: Starting height (y0) must be at or greater than 0 meters.';
+end
+if ~isfinite(C_d) || C_d<0
+    errors{end+1}='Error: Drag coefficient (C_d) must be at or greater than 0.';
+end
+if ~isfinite(v0) || v0<=0
+    errors{end+1}='Error: Starting velocity (v0) must be greater than 0 m/s.';
+end
+if ~isfinite(rho) || rho <=0
+    errors{end+1}='Error: The density (rho) must be greater than 0 kg/m^3.';
+end
+if y0==0 && theta==0 
+    errors{end+1}='Error: Starting height (y0) and angle (theta) cannot both be 0 (projectile starts on the ground with no upward motion).';
+end
+
+
+if ~isempty(errors)
+    fprintf('\nSimulation stopped due to invalid input(s):\n');
+    for i=1:length(errors)
+        fprintf(' - %s\n', errors{i});
+    end
+
+else
+    % Starting Velocity into components
+    v_x0=v0*cosd(theta);        % The speed of the projectile moving horizontally
+    v_y0=v0*sind(theta);        % The speed of the projectile moving vertically
+
+    % Projectile's frontal area
+    A=pi*(diameter/2).^2;       % Calculating the are of the projectiles front from the diameter
+
+    % Putting the starting position and velocity into one single array
+    initialValues=[0; y0; v_x0; v_y0];
+    options = odeset('Events', @heightEvent);
+
+
+    % checks to see if the projectile has landed on the ground in the first 100
+    % seconds, if not that it stops the projectile, resets the time and
+    % continues the projectile until it lands on the ground
+    chunkLength=100;
+   
+    [allTime, allValues] = simulateFlight(initialValues, rho, C_d, A, m, g, chunkLength, options);
+
+    flightTime= allTime(end);
+    landingDistance= max(allValues(:, 1));
+    maximumHeight=max(allValues(:, 2));
+
+    fprintf('\nThe flight time of the projectile is %.2f seconds.\n', flightTime);
+    fprintf('The projectile went %.2f meters away from its starting position.\n', landingDistance);
+    fprintf('The max height of the projectile was %.2f meters.\n', maximumHeight);
+
+
+
+
+%% Motion study
+
+
+
+%% Calculations and display the results
+
+
+
+%% Make the graphs from results
+
+% A Height vs. Horizontal Distance Graph
+figure
+
+plot(allValues(:, 1), allValues(:, 2))
+xlabel('Horizontal distance (m)')
+ylabel('Height (m)')
+title('Projectiles Path')
+
+grid on
+
+% A Velocity vs. Time Graph
+figure
+
+plot(allTime, allValues(:, 3), allTime, allValues(:, 4))
+xlabel('Time (s)')
+ylabel('Velocity (m/s)')
+title('Projectiles Velocity vs. Time')
+legend('Horizontal Velocity', 'Vertical Velocity')
+
+grid on
+
+% A Landing distance vs. Launch Angle Graph
+
+angles=unique([1:90, theta]);
+distances=zeros(size(angles));
+
+for i= 1:length(angles)
+    testAngles=angles(i);
+    
+    testVx=v0*cosd(testAngles);
+    testVy=v0*sind(testAngles);
+
+    testState=[0; y0; testVx; testVy];
+
+   [~, testValues] = simulateFlight(testState, rho, C_d, A, m, g, chunkLength, options);
+
+    distances(i)=testValues(end, 1);
+    
+end
+
+
+figure
+
+plot(angles, distances, '-o')
+xlabel('Launch angle (degrees)')
+ylabel('Landing distancne (m)')
+title('Landing Distance vs. Launch Angle')
+
+grid on
+
+end
+
+
+%% The funtions for the code
+
+function derivatives = projectileMotion(~, values, rho, C_d, A, m, g)
+    vx=values(3);
+    vy=values(4);
+
+    v=sqrt((vx).^2 + (vy).^2);
+
+    dxdt=vx;
+    dydt=vy;
+    dv_xdt=-((rho*C_d*A)/(2*m))*(v*vx);
+    dv_ydt=-g -((rho*C_d*A)/(2*m))*(v*vy);
+
+    derivatives=[dxdt; dydt; dv_xdt; dv_ydt];
+    
+end
+
+function [zeroValue, isterminal, direction] = heightEvent(~, y0)
+    zeroValue=y0(2) - 0;% This checks to see when the projectiles position in the y direction is zero
+    isterminal=1;
+    direction=-1;
+
+end
+
+function [allTime, allValues] = simulateFlight(initialValues, rho, C_d, A, m, g, chunkLength, options)
+
+    startTime=0;
+    currentState=initialValues;
+    allTime=[];
+    allValues=[];
+    landed=false;
+
+    while ~landed
+        [t, values, eventTime]=ode45(@(t, values) projectileMotion(t, values, rho, C_d, A, m, g), ...
+            [startTime, startTime+chunkLength], currentState, options);
+    
+        if isempty(allTime)
+            allTime=t;
+            allValues=values;
+        else
+            allTime=[allTime; t(2:end)];
+            allValues=[allValues; values(2:end, :)];
+        end
+    
+        if ~isempty(eventTime)
+            landed = true;
+        else
+            startTime = t(end);
+            currentState = values(end, :).';
+        end
+    end
+
+end
